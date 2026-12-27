@@ -1,56 +1,37 @@
-﻿# DeepResearch
+# Deep Research
 
-基于 LangGraph 构建的智能研究助理 Agent 项目，支持多轮对话、工具调用、信息检索与研究分析任务。
+这是一个基于 LangGraph 和 Deep Agents 的深度研究智能体学习实验。项目探索如何把一个问题拆成多个子任务，委派给研究子智能体，再根据搜索结果整理报告。
 
-## 项目结构
+主智能体和研究子智能体都可以调用智谱网络搜索和反思工具。文件工具以 `agent_workspace/` 为工作目录。仓库里的 [RAG 与微调对比报告](agent_workspace/RAG_vs_Fine-tuning_Report.md) 是智能体生成的示例，用来展示报告结构和引用形式。阅读时请回查原始资料，文中结论未经独立验证。
 
-```text
-DeepResearch/
-  src/agent/          Agent 核心代码
-  docs/               项目文档
-  static/             静态资源
-  agent_workspace/    本地生成的研究报告或运行产物
-  README.md           项目说明
-  pyproject.toml      Python 项目配置
-  uv.lock             依赖锁定文件
-  langgraph.json      LangGraph 配置
-  Makefile            常用命令
-  .gitignore          Git 忽略规则
-  .env.example        环境变量示例
-```
+## 本地启动
 
-## 环境要求
-
-- Python 3.12 或更高版本
-- 推荐使用 `uv` 管理依赖
-
-## 安装依赖
+需要 Python 3.12 或更高版本和 `uv`。克隆仓库后，在项目根目录同步依赖。默认的开发依赖包含 LangGraph CLI。
 
 ```bash
-uv sync
+git clone https://github.com/Hzwuu/deep-research.git
+cd deep-research
+uv sync --locked
 ```
 
-也可以使用 pip：
+参照 [`.env.example`](.env.example)，在仓库根目录新建 UTF-8 无 BOM 的 `.env` 文件。已有配置时只补齐缺失项。
+
+| 变量 | 用途 |
+| --- | --- |
+| `ALIBABA_API_KEY` | 模型服务的访问密钥 |
+| `ALIBABA_BASE_URL` | 对应的 OpenAI 兼容接口地址 |
+| `ZHIPU_API_KEY` | 智谱网络搜索的访问密钥 |
+
+当前 [模型配置](src/agent/my_llm.py) 指定了 `glm-5.2`。请先确认模型服务支持这个名称、账号具有调用权限。模型推理和网络搜索都依赖外部服务，可能产生费用。请勿提交 `.env`，也不要在研究问题中输入敏感信息。
 
 ```bash
-pip install -e .
-pip install -U "langgraph-cli[inmem]"
+uv run langgraph dev --no-reload
 ```
 
-## 环境变量
+启动后，按终端提示打开 Studio，选择 `agent`。可以输入“比较关键词检索和向量检索的适用场景，并附上来源”，观察任务分配、搜索和汇总过程。如需保存报告，请在请求中指定新的文件名，避免覆盖已有示例。
 
-复制 `.env.example` 为 `.env`，然后填写自己的 API Key：
+## 源码入口
 
-```bash
-cp .env.example .env
-```
-
-`.env` 包含真实密钥，不应该上传到 GitHub。
-
-## 常用文件说明
-
-- `src/agent/my_agent.py`：Agent 主逻辑
-- `src/agent/my_llm.py`：LLM 配置
-- `src/agent/my_tools.py`：工具定义
-- `src/agent/prompt.py`：提示词模板
-- `src/agent/env_utils.py`：环境变量工具
+- [`langgraph.json`](langgraph.json) 将图 `agent` 指向 [`my_agent.py`](src/agent/my_agent.py) 中的智能体实例。
+- [`my_tools.py`](src/agent/my_tools.py) 定义网络搜索和反思工具。
+- [`prompt.py`](src/agent/prompt.py) 定义研究步骤、子任务分配和报告撰写要求。
